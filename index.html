@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тренажёр 1: Контроль кассовых операций</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #e0eaf4 0%, #cfdef3 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .trainer-container {
+            max-width: 800px;
+            width: 100%;
+            background: white;
+            border-radius: 48px;
+            box-shadow: 0 25px 45px -12px rgba(0,0,0,0.25);
+            overflow: hidden;
+        }
+
+        .header-stats {
+            background: #f8fafc;
+            padding: 20px 28px;
+            border-bottom: 2px solid #eef2f6;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .progress-area {
+            background: #eef2ff;
+            padding: 8px 18px;
+            border-radius: 100px;
+            font-weight: 600;
+            color: #1e3a8a;
+            font-size: 1rem;
+        }
+
+        /* Кошелек на всю ширину */
+        .wallet {
+            background: linear-gradient(135deg, #f9d976, #f39f86);
+            padding: 12px 20px;
+            border-radius: 60px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            flex: 1;
+            min-width: 0;
+        }
+
+        /* Контейнер для монет с переносом и масштабированием */
+        .coins-stack {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            flex: 1;
+            justify-content: flex-start;
+            align-items: center;
+        }
+
+        .coin-icon {
+            width: 32px;
+            height: 32px;
+            background: radial-gradient(circle at 35% 35%, #FFD966, #D4AF37);
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #b45f1b;
+            font-size: 16px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            border: 1px solid #ffec80;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        /* При большом количестве монет - уменьшаем их размер */
+        .coins-stack.many-coins .coin-icon {
+            width: 26px;
+            height: 26px;
+            font-size: 13px;
+        }
+
+        .coins-stack.very-many-coins .coin-icon {
+            width: 22px;
+            height: 22px;
+            font-size: 11px;
+        }
+
+        .balance-wrapper {
+            display: flex;
+            align-items: baseline;
+            gap: 5px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .balance-value {
+            font-size: 28px;
+            font-weight: 800;
+            color: #2d1b00;
+            letter-spacing: 1px;
+        }
+
+        .balance-label {
+            font-weight: 600;
+            color: #2d1b00;
+        }
+
+        .question-panel {
+            padding: 32px 32px 20px 32px;
+        }
+
+        .question-text {
+            font-size: 1.6rem;
+            font-weight: 600;
+            color: #0a2540;
+            margin-bottom: 28px;
+            line-height: 1.3;
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-bottom: 28px;
+        }
+
+        .option-item {
+            border: 2px solid #95CAFA;
+            border-radius: 28px;
+            padding: 14px 24px;
+            font-size: 1rem;
+            background: white;
+            transition: all 0.2s;
+            cursor: pointer;
+            font-weight: 500;
+            color: #1e2f3e;
+        }
+
+        .option-item:hover {
+            transform: translateX(5px);
+            border-color: #7ab3e0;
+        }
+
+        .option-item.selected {
+            border: 3px solid #2c7da0;
+            background: #e6f4ff;
+            box-shadow: 0 6px 12px -8px rgba(0,0,0,0.1);
+        }
+
+        .action-buttons {
+            padding: 0 32px 32px 32px;
+            display: flex;
+            gap: 18px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px 0;
+            border: none;
+            border-radius: 44px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            background: #f1f5f9;
+            color: #1f2a44;
+        }
+
+        .btn-primary {
+            background: #0f2b3d;
+            color: white;
+            box-shadow: 0 5px 0 #05161f;
+        }
+
+        .btn-primary:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #05161f;
+        }
+
+        .btn-primary:disabled {
+            background: #b9c8da;
+            transform: none;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .explanation-area {
+            margin: 5px 32px 25px 32px;
+            padding: 14px 20px;
+            border-radius: 24px;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+        }
+
+        .explanation-correct {
+            background: #e6f9e6;
+            color: #2b6e2b;
+            border-left: 6px solid #4caf50;
+        }
+
+        .explanation-wrong {
+            background: #ffeaea;
+            color: #c7362b;
+            border-left: 6px solid #e34234;
+        }
+
+        .final-message {
+            text-align: center;
+            background: #ecfdf5;
+            padding: 20px;
+            border-radius: 32px;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .animate-pop {
+            animation: pop 0.3s ease;
+        }
+
+        /* Адаптив для мобильных */
+        @media (max-width: 550px) {
+            .header-stats {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .progress-area {
+                text-align: center;
+            }
+            
+            .wallet {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+            }
+            
+            .coins-stack {
+                justify-content: center;
+            }
+            
+            .balance-wrapper {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="trainer-container" id="app"></div>
+
+<script>
+    // Вопросы с пометкой "верно" в правильном варианте
+    const QUESTIONS = [
+        {
+            text: "ИП перевел вам деньги с личной карты за товар для своей компании. Какой комплект документов вы ему оформите?",
+            options: [
+                "Пробью кассовый чек как физическому лицу и выпишу УПД как ИП",
+                "Выпишу только УПД как ИП, чек пробивать не буду",
+                "Пробью только кассовый чек как физическому лицу, УПД не оформляю"
+            ],
+            correct: 1,
+            explanation: "ФНС разрешает не пробивать кассовый чек, если покупатель-ИП производит безналичную оплату со счета физического лица. Главное условие — продавец должен идентифицировать плательщика как представителя предпринимателя. Для этого необходимо предъявить доверенность и договор."
+        },
+        {
+            text: "Ваша фирма оказывает образовательные услуги. И вам поступила оплата от ООО за обучение сотрудника. Будете ли вы пробивать кассовый чек?",
+            options: [
+                "Да, потому что обучение получит сотрудник",
+                "Нет, потому что деньги пришли с расчетного счета организации",
+                "Да, только если сотрудник попросит чек"
+            ],
+            correct: 1,
+            explanation: "В этом случае вам пробивать чек не нужно, так как платеж поступил с расчетного счета юрлица, и это B2B-операция. Даже если товар или услуга предназначены физлицу, операция юридически считается расчетом между организациями."
+        },
+        {
+            text: "Вы отгрузили товар покупателю 10 мая, а оплатил он его по безналу 20 мая. Каким образом вы оформите кассовые чеки?",
+            options: [
+                "Пробью чек, когда получили оплату за товар 20 мая с признаком «приход»",
+                "Пробью чек, когда мы отгрузили товар 10 мая с признаком «передача в кредит»",
+                "Пробью два чека: первый, когда отгрузили товар с признаком «передача в кредит» и второй, когда получили оплату с признаком «оплата кредита»"
+            ],
+            correct: 2,
+            explanation: "Постоплата означает передачу товара без денег. Вы кредитуете покупателя. Поэтому при постоплате сформируйте два отдельных чека. Первый чек пробейте на дату, когда передали товар с признаком «передача в кредит». Второй – на дату, когда оплатили товар с признаком «оплата кредита». Суммы в обоих чеках одинаковые."
+        },
+        {
+            text: "ИП на УСН, освобожден от НДС, получил 100% предоплату за товар 5 июня, а отгрузил его 10 июня. Как вы оформите кассовые чеки?",
+            options: [
+                "Пробью два чека: 5 июня с признаком «предоплата 100%» и 10 июня с признаком «полный расчет»",
+                "Пробью один чек 5 июня с признаком «полный расчет»",
+                "Пробью один чек 10 июня с признаком «полный расчет»"
+            ],
+            correct: 1,
+            explanation: "Если организация или ИП на УСН и освобождены от НДС, то они учитывают доходы кассовым методом. Поэтому вы вправе оформить один чек, когда получили полную предоплату (письмо ФНС от 06.10.2023 № АБ-4-20/12817@)."
+        },
+        {
+            text: "Вы продали подарочный сертификат на 10 000 руб. Покупатель позже оплатил им товар и доплатил 2 000 руб. наличными. Как вы оформите кассовые чеки?",
+            options: [
+                "Пробью один чек, когда покупатель использует сертификат с признаком «полный расчет» на 12 000 руб.",
+                "Пробью первый чек, когда продали сертификат с признаком «аванс», и второй чек, когда его использовали с признаком «полный расчет»",
+                "Пробью чек, когда продали сертификат с признаком «предоплата»"
+            ],
+            correct: 1,
+            explanation: "Если вы продаете подарочные сертификаты, то это не товар, а аванс. Поэтому вы должны пробить чек с признаком «аванс». Позже, когда покупатель выбирает товар и частично оплачивает его сертификатом, вы пробиваете второй чек с признаком «полный расчет» на всю стоимость покупки."
+        }
+    ];
+
+    const STORAGE_BALANCE = 'trainer1_balance';
+    const STORAGE_PROGRESS = 'trainer1_progress';
+    const STORAGE_COMPLETED = 'trainer1_completed';
+
+    let balance = 400;
+    let currentQuestionIndex = 0;
+    let selectedOption = null;
+    let answerChecked = false;
+    let completed = false;
+
+    function loadData() {
+        const savedCompleted = localStorage.getItem(STORAGE_COMPLETED);
+        const savedProgress = localStorage.getItem(STORAGE_PROGRESS);
+        const savedBalance = localStorage.getItem(STORAGE_BALANCE);
+        
+        if (savedBalance === null && savedProgress === null && savedCompleted === null) {
+            balance = 400;
+            currentQuestionIndex = 0;
+            selectedOption = null;
+            answerChecked = false;
+            completed = false;
+            return;
+        }
+        
+        if (savedBalance !== null) {
+            balance = parseInt(savedBalance);
+        } else {
+            balance = 400;
+        }
+        
+        if (savedProgress !== null) {
+            let prog = JSON.parse(savedProgress);
+            currentQuestionIndex = prog.currentIndex || 0;
+            answerChecked = prog.answerChecked || false;
+            completed = prog.completed || false;
+        }
+        
+        if (savedCompleted === 'true') {
+            completed = true;
+            currentQuestionIndex = QUESTIONS.length;
+        }
+        
+        if (completed && currentQuestionIndex !== QUESTIONS.length) {
+            currentQuestionIndex = QUESTIONS.length;
+        }
+        
+        if (!completed && currentQuestionIndex >= QUESTIONS.length) {
+            currentQuestionIndex = 0;
+            answerChecked = false;
+        }
+    }
+
+    function saveProgress() {
+        const progress = {
+            currentIndex: currentQuestionIndex,
+            answerChecked: answerChecked,
+            completed: completed
+        };
+        localStorage.setItem(STORAGE_PROGRESS, JSON.stringify(progress));
+        localStorage.setItem(STORAGE_BALANCE, balance);
+        localStorage.setItem(STORAGE_COMPLETED, completed);
+    }
+
+    function updateBalanceUI() {
+        const balanceSpan = document.querySelector('.balance-value');
+        if (balanceSpan) {
+            balanceSpan.innerText = balance;
+            balanceSpan.classList.add('animate-pop');
+            setTimeout(() => balanceSpan.classList.remove('animate-pop'), 300);
+        }
+        
+        const stack = document.querySelector('.coins-stack');
+        if (stack) {
+            stack.innerHTML = '';
+            
+            // Монеты отображаются из расчета 1 монета = 100 рублей
+            let coinsCount = Math.floor(balance / 100);
+            if (coinsCount < 0) coinsCount = 0;
+            
+            // Динамическое изменение класса для масштабирования монет
+            stack.classList.remove('many-coins', 'very-many-coins');
+            if (coinsCount > 20) {
+                stack.classList.add('very-many-coins');
+            } else if (coinsCount > 12) {
+                stack.classList.add('many-coins');
+            }
+            
+            for (let i = 0; i < coinsCount; i++) {
+                let coinSpan = document.createElement('span');
+                coinSpan.className = 'coin-icon';
+                coinSpan.innerText = '💰';
+                stack.appendChild(coinSpan);
+            }
+        }
+    }
+
+    function changeBalance(delta) {
+        balance += delta;
+        updateBalanceUI();
+        saveProgress();
+        
+        const walletDiv = document.querySelector('.wallet');
+        if (walletDiv) {
+            walletDiv.style.transform = 'scale(1.02)';
+            setTimeout(() => { if(walletDiv) walletDiv.style.transform = ''; }, 200);
+        }
+    }
+
+    function checkAnswer() {
+        if (answerChecked) return;
+        if (selectedOption === null) return;
+        
+        const isCorrect = (selectedOption === QUESTIONS[currentQuestionIndex].correct);
+        
+        if (isCorrect) {
+            changeBalance(200);
+        } else {
+            changeBalance(-300);
+        }
+        
+        answerChecked = true;
+        renderQuestion();
+        saveProgress();
+    }
+
+    function nextQuestion() {
+        if (!answerChecked) return;
+        
+        if (currentQuestionIndex + 1 < QUESTIONS.length) {
+            currentQuestionIndex++;
+            selectedOption = null;
+            answerChecked = false;
+            renderQuestion();
+            saveProgress();
+        } else {
+            completed = true;
+            currentQuestionIndex = QUESTIONS.length;
+            answerChecked = true;
+            saveProgress();
+            renderQuestion();
+        }
+    }
+
+    function renderQuestion() {
+        const isCompleted = completed;
+        
+        let html = '';
+        
+        // ИЗМЕНЕНО: если тренажер завершен, показываем "Ваш баланс" вместо прогресса
+        if (isCompleted) {
+            html = `
+                <div class="header-stats">
+                    <div class="progress-area">Ваш баланс</div>
+                    <div class="wallet">
+                        <div class="coins-stack"></div>
+                        <div class="balance-wrapper">
+                            <span class="balance-value">${balance}</span>
+                            <span class="balance-label">монет</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="question-panel">
+                    <div class="question-text"></div>
+                    <div class="final-message">
+                        <strong>✅ Вы завершили упражнение!</strong><br><br>
+                        Ваш баланс: ${balance} монет.<br>
+                        Вам доступен тренажер в следующем уроке.
+                    </div>
+                </div>
+                <div class="action-buttons">
+                    <button class="btn btn-primary" disabled style="background:#81a9c5">Завершено</button>
+                </div>
+            `;
+            app.innerHTML = html;
+            updateBalanceUI();
+            return;
+        }
+        
+        // Обычный режим (тренажер не завершен)
+        html = `
+            <div class="header-stats">
+                <div class="progress-area">Вопрос ${currentQuestionIndex+1} из ${QUESTIONS.length}</div>
+                <div class="wallet">
+                    <div class="coins-stack"></div>
+                    <div class="balance-wrapper">
+                        <span class="balance-value">${balance}</span>
+                        <span class="balance-label">монет</span>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        const q = QUESTIONS[currentQuestionIndex];
+        let optionsHtml = '';
+        
+        q.options.forEach((opt, idx) => {
+            let additionalClass = (selectedOption === idx) ? 'selected' : '';
+            let borderStyle = '';
+            
+            if (answerChecked) {
+                if (idx === q.correct) {
+                    borderStyle = 'border-color: #a5d6a5; background: #e9f7e1;';
+                } else if (idx === selectedOption && idx !== q.correct) {
+                    borderStyle = 'border-color: #f5acac; background: #ffe6e6;';
+                }
+            }
+            
+            optionsHtml += `<div class="option-item ${additionalClass}" data-opt-index="${idx}" style="${borderStyle}">${opt}</div>`;
+        });
+        
+        let explanationHtml = '';
+        if (answerChecked) {
+            const isUserCorrect = (selectedOption === q.correct);
+            const explanationClass = isUserCorrect ? 'explanation-correct' : 'explanation-wrong';
+            const pointsText = isUserCorrect ? '✅ Верно +200 🪙' : '❌ Ошибка -300 🪙';
+            explanationHtml = `
+                <div class="explanation-area ${explanationClass}">
+                    <strong>${pointsText}</strong><br>
+                    ${q.explanation}
+                </div>
+            `;
+        }
+        
+        html += `
+            <div class="question-panel">
+                <div class="question-text">${q.text}</div>
+                <div class="options-list" id="optionsList">
+                    ${optionsHtml}
+                </div>
+            </div>
+            <div class="action-buttons">
+                <button class="btn btn-primary" id="checkBtn" ${answerChecked || selectedOption === null ? 'disabled' : ''}>Проверить</button>
+                <button class="btn" id="nextBtn" ${!answerChecked ? 'disabled' : ''}>Далее →</button>
+            </div>
+            ${explanationHtml}
+        `;
+        
+        app.innerHTML = html;
+        
+        document.querySelectorAll('.option-item').forEach(el => {
+            el.addEventListener('click', () => {
+                if (answerChecked) return;
+                const idx = parseInt(el.dataset.optIndex);
+                selectedOption = idx;
+                renderQuestion();
+            });
+        });
+        
+        const checkBtn = document.getElementById('checkBtn');
+        if (checkBtn) {
+            checkBtn.addEventListener('click', checkAnswer);
+        }
+        
+        const nextBtn = document.getElementById('nextBtn');
+        if (nextBtn) {
+            nextBtn.addEventListener('click', nextQuestion);
+        }
+        
+        updateBalanceUI();
+    }
+
+    function resetTrainer() {
+        localStorage.removeItem(STORAGE_BALANCE);
+        localStorage.removeItem(STORAGE_PROGRESS);
+        localStorage.removeItem(STORAGE_COMPLETED);
+        balance = 400;
+        currentQuestionIndex = 0;
+        selectedOption = null;
+        answerChecked = false;
+        completed = false;
+        renderQuestion();
+    }
+
+    const app = document.getElementById('app');
+    loadData();
+    renderQuestion();
+    
+    console.log('Тренажер загружен. Если нужно сбросить прогресс, выполните resetTrainer()');
+</script>
+</body>
+</html>
